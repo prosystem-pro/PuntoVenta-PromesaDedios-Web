@@ -3,7 +3,6 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { ProduccionServicio } from '../../../Servicios/produccion.service';
-import { ProductoServicio } from '../../../Servicios/producto.service';
 import { PedidoProduccion, PedidoProduccionDetalle } from '../../../Modelos/produccion.modelo';
 import { AlertaServicio } from '../../../Servicios/alerta.service';
 import { Entorno } from '../../../Entorno/Entorno';
@@ -18,7 +17,6 @@ import { Entorno } from '../../../Entorno/Entorno';
 export class ProduccionIngresar implements OnInit {
     private servicioProduccion = inject(ProduccionServicio);
     private servicioAlerta = inject(AlertaServicio);
-    private servicioProducto = inject(ProductoServicio); // Agregamos el servicio de productos
     private router = inject(Router);
     private route = inject(ActivatedRoute);
 
@@ -142,8 +140,9 @@ export class ProduccionIngresar implements OnInit {
                         };
                     }));
 
-                    // Calculamos los insumos dinámicamente desde las recetas
-                    await this.calcularInsumosDesdeRecetas(this.detalles());
+                    // Insumos (estimado/utilizado) desde el API, ya con la unidad de la
+                    // materia prima y la conversión aplicada (ListadoInsumosTodasProducciones).
+                    await this.cargarInsumos();
                 }
             } else {
                 const resDetalle = await this.servicioProduccion.obtenerDetallePedido(this.codigoPedido());
@@ -169,10 +168,11 @@ export class ProduccionIngresar implements OnInit {
                             ]
                         })));
 
-                        // Calculamos los insumos dinámicamente desde las recetas
-                        await this.calcularInsumosDesdeRecetas(Detalle);
-                        // TC-783: recuperar el consumo de insumos ya guardado para no perder avances.
-                        await this.overlayConsumoGuardado();
+                        // Insumos (estimado/utilizado) desde el API, ya con la unidad de la
+                        // materia prima y la conversión aplicada (ListadoInsumosPorProduccion).
+                        // Ese endpoint ya trae 'Utilizada' con lo guardado, así que no hace
+                        // falta recalcular desde la receta ni sobreponer el consumo aparte.
+                        await this.cargarInsumos();
                     }
                 }
             }
@@ -203,14 +203,28 @@ export class ProduccionIngresar implements OnInit {
             || this.serializarInsumos() !== this.baselineInsumos();
     }
 
+    /** Redondea a 3 decimales (para limpiar colas de la conversión del API). */
+    private redondear(n: any): number {
+        return Math.round((Number(n) || 0) * 1000) / 1000;
+    }
+
     async cargarInsumos() {
+        // Fuente única: el API (ListadoInsumosPorProduccion / ...TodasProducciones), que
+        // ya devuelve la unidad de la materia prima y Estimado/Utilizada convertidos.
+        // Para un pedido se consulta por CodigoProduccion (no por CodigoPedido).
+        if (!this.esMasivo() && !this.codigoProduccion()) {
+            this.insumos.set([]);
+            this.baselineInsumos.set(this.serializarInsumos());
+            return;
+        }
+
         this.cargando.set(true);
         try {
             let resInsumos;
             if (this.esMasivo()) {
                 resInsumos = await this.servicioProduccion.obtenerListadoInsumosTodos();
             } else {
-                resInsumos = await this.servicioProduccion.obtenerInsumosPedido(this.codigoPedido());
+                resInsumos = await this.servicioProduccion.obtenerInsumosPedido(this.codigoProduccion());
             }
 
             if (resInsumos.success && resInsumos.data) {
@@ -223,105 +237,27 @@ export class ProduccionIngresar implements OnInit {
 
                 this.insumos.set(listaRaw.map((i: any) => ({
                     ...i,
-                    ConsumoReal: i.Utilizada || i.Utilizado || i.Estimado || i.CantidadSolicitada || 0
+                    // Default del "Utilizado" editable: lo guardado si existe, si no el estimado.
+                    // Se redondea a 3 decimales para no arrastrar colas largas de la conversión
+                    // (el API ya no redondea; conserva decimales completos). 3 decimales sobran
+                    // para cualquier unidad (0.001 lb ≈ 0.45 g).
+                    ConsumoReal: this.redondear(i.Utilizada ?? i.Utilizado ?? i.Estimado ?? 0)
                 })));
 
-                // Punto 1: Auto-detección de insumos guardados
-                // Si el API devuelve valores en 'Utilizado' o 'Utilizada', significa que ya se guardó previamente.
-                const yaGuardados = listaRaw.some((i: any) => 
-                    (i.Utilizado !== null && i.Utilizado !== undefined) || 
-                    (i.Utilizada !== null && i.Utilizada !== undefined)
+                // Si el API ya trae 'Utilizada' (no null), el consumo se guardó antes.
+                const yaGuardados = listaRaw.some((i: any) =>
+                    (i.Utilizada !== null && i.Utilizada !== undefined) ||
+                    (i.Utilizado !== null && i.Utilizado !== undefined)
                 );
-                // OR con el estado previo: overlayConsumoGuardado (en cargarDatos) ya pudo
-                // detectarlo; aquí nunca lo volvemos a dejar en true "pegado" porque
-                // cargarDatos lo reseteó a false al entrar al pedido.
                 this.insumosGuardados.set(this.insumosGuardados() || yaGuardados);
+            } else {
+                this.insumos.set([]);
             }
+
+            // La lista recién cargada es el baseline: no debe contar como cambio sin guardar.
+            this.baselineInsumos.set(this.serializarInsumos());
         } finally {
             this.cargando.set(false);
-        }
-    }
-
-    async calcularInsumosDesdeRecetas(detallesPedido: any[]) {
-        const insumosMap = new Map();
-
-        // Buscamos las recetas de todos los productos en paralelo
-        const promesas = detallesPedido.map(d => this.servicioProducto.ObtenerCompleto('produccion', d.CodigoProducto));
-        const resultados = await Promise.all(promesas);
-
-        resultados.forEach((res: any, index: number) => {
-            if (res.success && res.data && res.data.Receta) {
-                const cantidadPedido = detallesPedido[index].CantidadSolicitada || detallesPedido[index].Producir || 0;
-                const receta = res.data.Receta;
-
-                // El backend retorna los detalles de la receta en la propiedad 'RecetaDetalles' (plural del modelo)
-                // o segun el include. Vamos a usar una verificación flexible.
-                const detallesReceta = receta.RecetaDetalles || receta.Detalles || [];
-
-                detallesReceta.forEach((rd: any) => {
-                    const insumo = rd.ProductoIngrediente;
-                    if (!insumo) return;
-
-                    const key = insumo.CodigoProducto;
-                    const totalNecesario = rd.Cantidad * cantidadPedido;
-
-                    if (insumosMap.has(key)) {
-                        // TC-782: un insumo compartido por varios productos debe acumular
-                        // TANTO el estimado como el consumo real (default), para que
-                        // "Utilizado" arranque igual a "Estimado".
-                        insumosMap.get(key).CantidadSolicitada += totalNecesario;
-                        insumosMap.get(key).ConsumoReal += totalNecesario;
-                    } else {
-                        insumosMap.set(key, {
-                            CodigoProducto: insumo.CodigoProducto,
-                            NombreProducto: insumo.NombreProducto, // Para compatibilidad con el template
-                            Producto: insumo.NombreProducto,       // Para que el filtro por 'Producto' funcione
-                            NombreCategoriaProducto: insumo.CategoriaProducto?.NombreCategoriaProducto || 'Insumo',
-                            CodigoUnidadMedida: rd.CodigoUnidadMedida,
-                            UnidadMedida: rd.UnidadMedida ? `${rd.UnidadMedida.NombreUnidad} (${rd.UnidadMedida.Abreviatura})` : 'UND',
-                            Abreviatura: rd.UnidadMedida?.Abreviatura || 'UND',
-                            CantidadSolicitada: totalNecesario,
-                            ConsumoReal: totalNecesario
-                        });
-                    }
-                });
-            }
-        });
-
-        this.insumos.set(Array.from(insumosMap.values()));
-    }
-
-    // TC-783: al reingresar a un pedido en proceso (no finalizado), trae el consumo
-    // de insumos ya guardado (ProduccionConsumoInsumo) y lo sobrepone al estimado de receta,
-    // para que las cantidades modificadas no se pierdan al salir y volver a entrar.
-    // El API (ListadoInsumosPorProduccion) ya devuelve 'Utilizada' con el valor guardado
-    // (antes venía null); acá solo se aplica sobre el ConsumoReal calculado por receta.
-    private async overlayConsumoGuardado() {
-        const codProd = this.codigoProduccion();
-        if (!codProd) return;
-        try {
-            const res = await this.servicioProduccion.obtenerInsumosPedido(codProd);
-            const lista = res.success
-                ? (Array.isArray(res.data) ? res.data : ((res.data as any)?.Insumos || []))
-                : [];
-
-            const guardados = new Map<number, number>();
-            for (const i of lista) {
-                const util = i.Utilizada ?? i.Utilizado;
-                if (util !== null && util !== undefined) {
-                    guardados.set(Number(i.CodigoProducto), Number(util));
-                }
-            }
-
-            if (guardados.size === 0) return;
-
-            this.insumos.update(items => items.map(it => {
-                const util = guardados.get(Number(it.CodigoProducto));
-                return util !== undefined ? { ...it, ConsumoReal: util } : it;
-            }));
-            this.insumosGuardados.set(true);
-        } catch {
-            // Si la consulta falla, se conservan los estimados de receta.
         }
     }
 

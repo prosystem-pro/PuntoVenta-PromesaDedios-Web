@@ -203,6 +203,11 @@ export class ProduccionIngresar implements OnInit {
             || this.serializarInsumos() !== this.baselineInsumos();
     }
 
+    /** Redondea a 3 decimales (para limpiar colas de la conversión del API). */
+    private redondear(n: any): number {
+        return Math.round((Number(n) || 0) * 1000) / 1000;
+    }
+
     async cargarInsumos() {
         // Fuente única: el API (ListadoInsumosPorProduccion / ...TodasProducciones), que
         // ya devuelve la unidad de la materia prima y Estimado/Utilizada convertidos.
@@ -233,7 +238,10 @@ export class ProduccionIngresar implements OnInit {
                 this.insumos.set(listaRaw.map((i: any) => ({
                     ...i,
                     // Default del "Utilizado" editable: lo guardado si existe, si no el estimado.
-                    ConsumoReal: i.Utilizada ?? i.Utilizado ?? i.Estimado ?? 0
+                    // Se redondea a 3 decimales para no arrastrar colas largas de la conversión
+                    // (el API ya no redondea; conserva decimales completos). 3 decimales sobran
+                    // para cualquier unidad (0.001 lb ≈ 0.45 g).
+                    ConsumoReal: this.redondear(i.Utilizada ?? i.Utilizado ?? i.Estimado ?? 0)
                 })));
 
                 // Si el API ya trae 'Utilizada' (no null), el consumo se guardó antes.

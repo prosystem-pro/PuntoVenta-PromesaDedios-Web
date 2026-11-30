@@ -106,7 +106,7 @@
                     <td class="text-dark-bold">{{ d.Producto || d.NombreProducto }}</td>
                     <td class="text-muted">{{ d.NombreUnidad || d.Unidad || d.UnidadMedida || 'UND' }}</td>
                     <td class="text-center">
-                        <span class="fw-bold fs-6 text-muted">{{ d.CantidadSolicitada || d.Producir || d.Estimado || 0
+                        <span class="fw-bold fs-6 text-muted">{{ (d.CantidadSolicitada || d.Producir || d.Estimado || 0) | number:'1.0-3'
                             }}</span>
                     </td>
                     <td class="text-center">

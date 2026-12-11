@@ -30,6 +30,9 @@ export class PedidoCrearModal implements OnInit {
 
     busqueda = signal<string>('');
     busquedaProducto = signal<string>('');
+    // Producto elegido en el dropdown de sugerencias (para no depender de que el
+    // texto calce exacto al agregar).
+    productoSeleccionado = signal<any | null>(null);
     cargando = signal(false);
     guardando = signal(false);
 
@@ -144,21 +147,33 @@ export class PedidoCrearModal implements OnInit {
         ));
     }
 
+    // Normaliza para comparar nombres: minúsculas, espacios colapsados y recortados.
+    // Así "CROISSANT SIMPLE " o "CROISSANT  SIMPLE" matchean con "croissant simple".
+    private normalizar(valor: any): string {
+        return (valor ?? '').toString().toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
     seleccionarProducto(prod: any) {
         this.busquedaProducto.set(prod.Producto);
-        // Pequeño delay para que el usuario vea que se seleccionó antes de que se limpie por agregarProducto
-        // O simplemente lo dejamos listo para el botón Agregar
+        // Guardamos el producto elegido: al agregar se usa directo, sin depender de
+        // que el texto calce exacto contra el catálogo.
+        this.productoSeleccionado.set(prod);
     }
 
     agregarProducto() {
-        const query = this.busquedaProducto().toLowerCase().trim();
+        const query = this.normalizar(this.busquedaProducto());
         if (!query) return;
 
-        // 1. Obtener el producto del catalogo general
-        const productoCatalogo = this.catalogoProductos().find(p => 
-            p.Producto?.toLowerCase() === query || 
-            p.CodigoProducto?.toString() === query
-        );
+        // 1. Obtener el producto del catálogo general. Primero el elegido en el
+        // dropdown (si el texto sigue coincidiendo); si escribió a mano, se busca
+        // por nombre o código normalizando espacios/mayúsculas.
+        const sel = this.productoSeleccionado();
+        const productoCatalogo =
+            (sel && this.normalizar(sel.Producto) === query ? sel : null) ||
+            this.catalogoProductos().find(p =>
+                this.normalizar(p.Producto) === query ||
+                p.CodigoProducto?.toString() === query
+            );
 
         if (!productoCatalogo) {
             this.servicioAlerta.MostrarError('No se encontró el producto en el catálogo general');
@@ -191,8 +206,9 @@ export class PedidoCrearModal implements OnInit {
             this.productos.update(list => [{ ...productoCatalogo }, ...list]);
             this.servicioAlerta.MostrarExito('Nuevo producto del catálogo agregado al pedido');
         }
-        
+
         this.busquedaProducto.set('');
+        this.productoSeleccionado.set(null);
     }
 
     eliminarFila(prod: any) {

@@ -22,6 +22,13 @@ export class ProduccionServicio {
         return res.data;
     }
 
+    // Elimina un pedido de producción (solo SuperAdmin; el API valida el rol/permiso
+    // y las reglas de estado vía token).
+    async eliminarPedido(id: number): Promise<RespuestaAPI<any>> {
+        const res = await axiosInstance.delete(`/produccion/eliminarpedido/${id}`);
+        return res.data;
+    }
+
     async iniciarProduccion(id: number): Promise<RespuestaAPI<any>> {
         const res = await axiosInstance.put(`/produccion/iniciarproduccion/${id}`);
         return res.data;

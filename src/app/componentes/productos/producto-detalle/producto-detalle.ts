@@ -597,7 +597,9 @@ export class ProductoDetalle implements OnInit {
 
         // Construir el objeto unificado según la documentación del dev y el código del backend
         const datos = {
-            NombreProducto: formValue.NombreProducto,
+            // trim(): evita guardar nombres con espacios colgando (p. ej. "CROISSANT SIMPLE "),
+            // que después rompían el match por nombre al agregar el producto a un pedido.
+            NombreProducto: (formValue.NombreProducto || '').trim(),
             CodigoCategoriaProducto: Number(formValue.CodigoCategoriaProducto),
             CodigoUnidadMedida: Number(formValue.CodigoUnidadMedida),
             TipoProducto: formValue.TipoProducto,

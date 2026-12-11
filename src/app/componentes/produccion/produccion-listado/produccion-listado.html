@@ -96,6 +96,13 @@
                         <button class="btn-accion btn-ingresar" [style.background-color]="colorSistema"
                             (click)="ingresarProduccion(pedido.CodigoPedidoProduccion)">Ingresar</button>
                         }
+                        <!-- Eliminar pedido: solo SuperAdmin (pedido de Walter/Roberto). -->
+                        @if (esSuperAdmin()) {
+                        <button class="btn btn-sm btn-link text-danger p-0 ms-2" title="Eliminar pedido"
+                            (click)="eliminarPedido(pedido)">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                        }
                     </td>
                 </tr>
                 } @empty {

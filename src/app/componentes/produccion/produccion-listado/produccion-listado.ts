@@ -6,6 +6,7 @@ import { ProduccionServicio } from '../../../Servicios/produccion.service';
 import { PedidoProduccion } from '../../../Modelos/produccion.modelo';
 import { Entorno } from '../../../Entorno/Entorno';
 import { AlertaServicio } from '../../../Servicios/alerta.service';
+import { ServicioAutenticacion } from '../../../Servicios/auth.service';
 import { PedidoCrearModal } from './pedido-crear-modal/pedido-crear-modal';
 // xlsx se carga de forma dinamica dentro de exportarExcel() para no incluirlo en el bundle inicial.
 
@@ -19,9 +20,13 @@ import { PedidoCrearModal } from './pedido-crear-modal/pedido-crear-modal';
 export class ProduccionListado implements OnInit {
     private servicioProduccion = inject(ProduccionServicio);
     private servicioAlerta = inject(AlertaServicio);
+    private servicioAuth = inject(ServicioAutenticacion);
     private router = inject(Router);
 
     colorSistema = Entorno.ColorSistema;
+
+    // Solo el SuperAdmin ve el botón de eliminar pedido (pedido de Walter/Roberto).
+    esSuperAdmin = computed(() => this.servicioAuth.usuarioActual()?.SuperAdmin === 1);
 
     vista = signal<'listado' | 'crear'>('listado');
     pedidos = signal<PedidoProduccion[]>([]);
@@ -194,6 +199,29 @@ export class ProduccionListado implements OnInit {
             await this.cargarPedidos();
         } else {
             this.servicioAlerta.MostrarError(res.message);
+        }
+    }
+
+    // Eliminar pedido (solo SuperAdmin). Acción destructiva: se confirma antes.
+    async eliminarPedido(pedido: PedidoProduccion) {
+        const confirmado = await this.servicioAlerta.Confirmacion(
+            '¿Eliminar pedido?',
+            `Se eliminará el pedido #${pedido.CodigoPedidoProduccion} (${pedido.Nombre || 'Consumidor Final'}). Esta acción no se puede deshacer.`,
+            'Sí, eliminar',
+            'Cancelar'
+        );
+        if (!confirmado) return;
+
+        try {
+            const res = await this.servicioProduccion.eliminarPedido(pedido.CodigoPedidoProduccion);
+            if (res.success) {
+                this.servicioAlerta.MostrarExito(res.message || 'Pedido eliminado correctamente');
+                await this.cargarPedidos();
+            } else {
+                this.servicioAlerta.MostrarError(res.message);
+            }
+        } catch (error: any) {
+            this.servicioAlerta.MostrarError(error?.response?.data?.message || 'No se pudo eliminar el pedido');
         }
     }
 

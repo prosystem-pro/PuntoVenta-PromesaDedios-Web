@@ -115,3 +115,18 @@
 .overflow-auto::-webkit-scrollbar-thumb:hover {
     background: #adb5bd;
 }
+
+/* Botón de timbre (campana) en la cabecera de cada tarjeta de cocina. */
+.btn-timbre {
+    cursor: pointer;
+    line-height: 1;
+    opacity: .9;
+    transition: transform .1s ease, opacity .1s ease;
+}
+.btn-timbre:hover {
+    opacity: 1;
+    transform: scale(1.15);
+}
+.btn-timbre:active {
+    transform: scale(.95);
+}

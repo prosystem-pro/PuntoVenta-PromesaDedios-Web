@@ -172,11 +172,12 @@
                     <li class="page-item" [class.disabled]="paginaActual() === 1">
                         <button class="page-link" (click)="paginaAnterior()"><i class="bi bi-chevron-left"></i></button>
                     </li>
-                    @for (p of paginas(); track $index; let i = $index) {
-                    <li class="page-item" [class.active]="paginaActual() === p">
-                        <button class="page-link" (click)="irAPagina(p)"
+                    @for (p of paginasVisibles(); track $index) {
+                    <li class="page-item" [class.active]="paginaActual() === p" [class.disabled]="p === '...'">
+                        <button class="page-link" (click)="p !== '...' && irAPagina($any(p))"
                             [style.background-color]="paginaActual() === p ? colorSistema : ''"
-                            [style.border-color]="paginaActual() === p ? colorSistema : ''">
+                            [style.border-color]="paginaActual() === p ? colorSistema : ''"
+                            [style.cursor]="p === '...' ? 'default' : 'pointer'">
                             {{ p }}
                         </button>
                     </li>

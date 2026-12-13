@@ -192,12 +192,13 @@
                         <button class="page-link shadow-none" (click)="paginaAnterior()"><i
                                 class="bi bi-chevron-left"></i></button>
                     </li>
-                    <li class="page-item" *ngFor="let p of [].constructor(totalPaginas()); let i = index"
-                        [class.active]="paginaActual() === i + 1">
-                        <button class="page-link shadow-none" (click)="irAPagina(i + 1)"
-                            [style.background-color]="paginaActual() === i + 1 ? colorSistema : ''"
-                            [style.border-color]="paginaActual() === i + 1 ? colorSistema : ''">
-                            {{ i + 1 }}
+                    <li class="page-item" *ngFor="let p of paginasVisibles()"
+                        [class.active]="paginaActual() === p" [class.disabled]="p === '...'">
+                        <button class="page-link shadow-none" (click)="p !== '...' && irAPagina($any(p))"
+                            [style.background-color]="paginaActual() === p ? colorSistema : ''"
+                            [style.border-color]="paginaActual() === p ? colorSistema : ''"
+                            [style.cursor]="p === '...' ? 'default' : 'pointer'">
+                            {{ p }}
                         </button>
                     </li>
                     <li class="page-item" [class.disabled]="paginaActual() === totalPaginas() || totalPaginas() === 0">

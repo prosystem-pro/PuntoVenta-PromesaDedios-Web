@@ -227,7 +227,8 @@ export class ImpresionService {
                 encabezado: ['Cant', 'Producto', 'Total'],
                 items: (d.Productos ?? []).map(p => ({
                     cant: String(p.Cantidad ?? ''),
-                    nombre: p.Producto || '',
+                    // Se incluye el comentario del producto (Observaciones) en la comanda de cocina.
+                    nombre: (p.Producto || '') + (p.Observaciones ? ` - Obs: ${p.Observaciones}` : ''),
                     total: this.q(p.Total),
                 })),
             },

@@ -90,10 +90,6 @@ export class Caja implements OnInit {
     paginaActual = signal(1);
     readonly itemsPorPagina = 10;
 
-    // Filtro por rango de fechas de los movimientos (opcional).
-    fechaInicioMov = signal('');
-    fechaFinMov = signal('');
-    filtroFechaAplicado = signal(false);
     cargandoMovimientos = signal(false);
 
     // ----- Ver documento del movimiento (lupa) -----
@@ -347,29 +343,6 @@ export class Caja implements OnInit {
 
     setMontoCierre(valor: any) {
         this.montoCierre.set(this.sanitizarValor(valor));
-    }
-
-    // ----- Filtro de fechas de movimientos -----
-    async buscarMovimientos() {
-        const inicio = this.fechaInicioMov();
-        const fin = this.fechaFinMov();
-        if (!inicio || !fin) {
-            this.servicioAlerta.MostrarAlerta('Seleccione la fecha de inicio y la fecha fin.');
-            return;
-        }
-        if (inicio > fin) {
-            this.servicioAlerta.MostrarAlerta('La fecha de inicio no puede ser mayor que la fecha fin.');
-            return;
-        }
-        this.filtroFechaAplicado.set(true);
-        await this.cargarEstado(inicio, fin);
-    }
-
-    async limpiarFiltroMovimientos() {
-        this.fechaInicioMov.set('');
-        this.fechaFinMov.set('');
-        this.filtroFechaAplicado.set(false);
-        await this.cargarEstado();
     }
 
     // ----- Apertura -----

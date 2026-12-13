@@ -108,8 +108,16 @@ export class MateriaPrima implements OnInit {
     totalRegistros = computed(() => this.insumosFiltrados().length);
     totalPaginas = computed(() => Math.ceil(this.totalRegistros() / this.itemsPorPagina));
 
-    // Generar array de paginas para el @for
-    paginas = computed(() => Array.from({ length: this.totalPaginas() }, (_, i) => i + 1));
+    // Ventana de páginas (con "...") para que la paginación no se desborde y tape los
+    // botones de acción cuando hay muchas páginas.
+    paginasVisibles = computed<(number | string)[]>(() => {
+        const total = this.totalPaginas();
+        const actual = this.paginaActual();
+        if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+        if (actual <= 3) return [1, 2, 3, 4, '...', total];
+        if (actual >= total - 2) return [1, '...', total - 3, total - 2, total - 1, total];
+        return [1, '...', actual - 1, actual, actual + 1, '...', total];
+    });
 
     insumosPaginados = computed(() => {
         const inicio = (this.paginaActual() - 1) * this.itemsPorPagina;

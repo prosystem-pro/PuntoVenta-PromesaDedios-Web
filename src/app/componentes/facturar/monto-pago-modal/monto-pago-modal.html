@@ -34,9 +34,12 @@
         }
 
         <!-- Monto recibido (contado) / Abono (pedido) -->
+        <!-- En contado con método NO efectivo (transferencia/tarjeta/cheque) el monto = total y
+             no se edita (no hay cambio). En efectivo o en abono de pedido sí es editable. -->
         <input type="number" class="mp-input mb-2"
             [placeholder]="esPedido() ? 'Ingrese abono (opcional)' : 'Ingrese cantidad'" min="0" step="0.01"
-            [ngModel]="montoRecibido()" (ngModelChange)="montoRecibido.set($event)" [disabled]="procesando">
+            [ngModel]="montoRecibido()" (ngModelChange)="montoRecibido.set($event)"
+            [disabled]="procesando || (!esEfectivo() && !esPedido())">
 
         @if (esPedido()) {
         <!-- Saldo pendiente -->

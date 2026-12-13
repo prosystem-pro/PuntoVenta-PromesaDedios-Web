@@ -56,7 +56,12 @@
                     @for (p of data.Productos; track $index) {
                     <tr>
                         <td class="border-0">{{ p.Cantidad }}</td>
-                        <td class="border-0">{{ p.Producto }}</td>
+                        <td class="border-0">
+                            {{ p.Producto }}
+                            @if (p.Observaciones) {
+                            <div class="small fst-italic text-muted">Obs: {{ p.Observaciones }}</div>
+                            }
+                        </td>
                         <td class="border-0 text-end">Q {{ p.Total | number:'1.2-2' }}</td>
                     </tr>
                     }

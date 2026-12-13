@@ -17,3 +17,11 @@ body {
 .swal2-container {
     z-index: 20000 !important;
 }
+/* Paginación de los listados: evitar que se desborde y tape los botones de acción
+   (Ajustar/Abastecer, etc.). Además de acotar las páginas visibles con "...", dejamos
+   que envuelva dentro de su contenedor en pantallas angostas. */
+.pagination,
+.pagination-nav {
+    flex-wrap: wrap;
+    max-width: 100%;
+}

@@ -61,8 +61,10 @@
         }
 
         <!-- Monto recibido -->
+        <!-- Con método NO efectivo (transferencia/tarjeta/cheque) el monto = total y no se edita. -->
         <input type="number" class="mp-input mb-2" placeholder="Ingrese cantidad" min="0" step="0.01"
-            [ngModel]="montoRecibido()" (ngModelChange)="montoRecibido.set($event)" [disabled]="procesando">
+            [ngModel]="montoRecibido()" (ngModelChange)="montoRecibido.set($event)"
+            [disabled]="procesando || !esEfectivo()">
 
         <!-- Cambio -->
         <label class="mp-label text-center d-block fw-bold mt-2 mb-2">Su cambio:</label>

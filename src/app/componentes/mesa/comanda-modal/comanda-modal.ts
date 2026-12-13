@@ -12,6 +12,8 @@ export interface ComandaProducto {
     Cantidad: number;
     PrecioUnitario?: number;
     Total: number;
+    // Comentario del producto (lo manda el API como "Observaciones"); se muestra en la comanda.
+    Observaciones?: string;
 }
 
 export interface Comanda {

@@ -23,6 +23,49 @@ export class Cocina implements OnInit, OnDestroy {
     // CodigoCocinaPedido que se está atendiendo (para deshabilitar su botón)
     procesando = signal<number | null>(null);
 
+    // Audio para el timbre de mostrador (se crea en el primer toque; requiere gesto del usuario).
+    private audioCtx?: AudioContext;
+
+    /**
+     * Toca un timbre de mostrador ("ding-ding") sintetizado con Web Audio, sin archivo
+     * externo. Se dispara desde el botón de campana de cada tarjeta de cocina.
+     */
+    tocarTimbre(): void {
+        try {
+            const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+            if (!Ctx) return;
+            if (!this.audioCtx) this.audioCtx = new Ctx();
+            const ctx = this.audioCtx!;
+            if (ctx.state === 'suspended') ctx.resume();
+
+            const golpe = (t0: number) => {
+                // Parciales tipo campana sobre una fundamental brillante (timbre de mostrador).
+                const fundamental = 1318; // ~Mi6
+                const ratios = [1, 2.0, 3.01, 4.2];
+                const pesos = [1, 0.5, 0.25, 0.12];
+                ratios.forEach((r, i) => {
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = fundamental * r;
+                    const pico = 0.22 * pesos[i];
+                    g.gain.setValueAtTime(0.0001, t0);
+                    g.gain.exponentialRampToValueAtTime(pico, t0 + 0.005);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+                    osc.connect(g).connect(ctx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + 1.2);
+                });
+            };
+
+            const ahora = ctx.currentTime;
+            golpe(ahora);
+            golpe(ahora + 0.18); // segundo toque: "ding-ding"
+        } catch {
+            // Sin audio disponible: se ignora (no es crítico).
+        }
+    }
+
     // Encabezado de la tarjeta: el nombre de la mesa o, cuando es SIN MESA
     // (venta facturada desde ventanilla), el número de venta (p.ej. "PPD001-VNT050").
     titulo(p: CocinaPedido): string {

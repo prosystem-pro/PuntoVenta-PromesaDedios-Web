@@ -239,10 +239,21 @@
                         </div>
                     </div>
 
-                    <label class="form-label fw-semibold mb-1">Monto cierre</label>
-                    <div class="input-group mb-3">
-                        <span class="input-group-text">Q</span>
-                        <input type="text" class="form-control campo-bloqueado" [value]="(d.MontoCierre | number:'1.2-2')" disabled>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6 col-12">
+                            <label class="form-label fw-semibold mb-1">Monto apertura</label>
+                            <div class="input-group">
+                                <span class="input-group-text">Q</span>
+                                <input type="text" class="form-control campo-bloqueado" [value]="(d.MontoApertura | number:'1.2-2')" disabled>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-12">
+                            <label class="form-label fw-semibold mb-1">Monto cierre</label>
+                            <div class="input-group">
+                                <span class="input-group-text">Q</span>
+                                <input type="text" class="form-control campo-bloqueado" [value]="(d.MontoCierre | number:'1.2-2')" disabled>
+                            </div>
+                        </div>
                     </div>
 
                     <label class="form-label fw-semibold mb-2">Denominación de Efectivo</label>

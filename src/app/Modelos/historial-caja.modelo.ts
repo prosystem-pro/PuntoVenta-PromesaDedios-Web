@@ -37,7 +37,8 @@ export interface DetalleCierreHistorial {
     NombreCaja: string;         // "Caja 1"
     FechaApertura: string;      // Turno (apertura)
     FechaCierre: string;
-    MontoInicial: string;       // monto de apertura
+    MontoInicial: string;       // monto de apertura (campo histórico)
+    MontoApertura: string;      // monto de apertura que devuelve el API para el detalle
     MontoCierre: number;        // monto final contado al cerrar
     IngresosEfectivo: string;
     EgresosEfectivo: string;

@@ -218,6 +218,14 @@
                         </div>
                     </div>
 
+                    <!-- Monto de apertura (solo lectura): referencia de con cuánto se abrió la caja. -->
+                    <label class="form-label fw-semibold mb-1">Monto apertura</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text">Q</span>
+                        <input type="text" class="form-control campo-bloqueado"
+                            [value]="(montoApertura() | number:'1.2-2')" disabled>
+                    </div>
+
                     <!-- Monto de cierre (obligatorio) -->
                     <label class="form-label fw-semibold mb-1">Monto cierre <span class="text-danger">*</span></label>
                     <div class="input-group mb-3">

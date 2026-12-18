@@ -78,6 +78,8 @@ export class Caja implements OnInit {
 
     // ----- Estado 'abierto': resúmenes y movimientos reales -----
     codigoApertura = signal<number | null>(null);
+    // Monto con el que se aperturó la caja (para mostrarlo al cerrar).
+    montoApertura = signal<number | null>(null);
     resumenIngresos = signal<ResumenIngresosCaja | null>(null);
     resumenEgresos = signal<ResumenEgresosCaja | null>(null);
     resumenFormasPago = signal<ResumenFormasPagoCaja | null>(null);
@@ -238,6 +240,7 @@ export class Caja implements OnInit {
 
         if (d.tieneCajaAbierta) {
             this.codigoApertura.set(d.Apertura?.CodigoAperturaCaja ?? null);
+            this.montoApertura.set(d.Apertura?.MontoInicial != null ? Number(d.Apertura.MontoInicial) : null);
             this.turno.set(d.Apertura?.FechaApertura ?? '');
             this.resumenIngresos.set(d.ResumenTipoMovimiento?.Ingresos ?? null);
             this.resumenEgresos.set(d.ResumenTipoMovimiento?.Egresos ?? null);

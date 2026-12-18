@@ -112,7 +112,7 @@
                                 (paste)="preventNegativePaste($event)"
                                 (input)="onCambioAjuste(p.CodigoProducto!, $any($event.target))">
                             } @else {
-                            <span [class.text-danger]="p.Stock === 0">{{ p.Stock || '-' }}</span>
+                            <span [class.text-danger]="stockBajo(p)" [class.fw-bold]="stockBajo(p)">{{ p.Stock ?? '-' }}</span>
                             }
                         </td>
                         @if (modo() === 'abastecer') {

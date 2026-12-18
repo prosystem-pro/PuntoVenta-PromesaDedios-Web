@@ -119,6 +119,15 @@ export class MateriaPrima implements OnInit {
         return [1, '...', actual - 1, actual, actual + 1, '...', total];
     });
 
+    // Marca en rojo cuando el stock llegó al mínimo configurado; si no hay mínimo
+    // configurado, marca al quedar en 0 (comportamiento previo).
+    stockBajo(p: any): boolean {
+        const min = Number(p?.StockMinimo) || 0;
+        const stock = Number(p?.Stock) || 0;
+        const umbral = min > 0 ? min : 0;
+        return stock <= umbral;
+    }
+
     insumosPaginados = computed(() => {
         const inicio = (this.paginaActual() - 1) * this.itemsPorPagina;
         const fin = inicio + this.itemsPorPagina;

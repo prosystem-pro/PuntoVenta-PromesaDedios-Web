@@ -26,11 +26,25 @@ export class Cocina implements OnInit, OnDestroy {
     // Audio para el timbre de mostrador (se crea en el primer toque; requiere gesto del usuario).
     private audioCtx?: AudioContext;
 
+    // IDs de pedidos conocidos (para detectar los nuevos y sonar la alerta automática).
+    private idsConocidos = new Set<number>();
+    private primeraCargaCocina = true;
+
     /**
-     * Toca un timbre de mostrador ("ding-ding") sintetizado con Web Audio, sin archivo
-     * externo. Se dispara desde el botón de campana de cada tarjeta de cocina.
+     * Botón de bocina de una tarjeta: suena el timbre de mostrador. El aviso visual al
+     * mesero (mesa en verde en "Venta en mesa") es cross-pantalla y queda pendiente de
+     * un endpoint del API (ver nota a Roberto).
      */
     tocarTimbre(): void {
+        this.reproducirTimbre();
+    }
+
+    /**
+     * Toca un timbre de mostrador ("ding-ding") sintetizado con Web Audio, sin archivo
+     * externo. El AudioContext requiere un gesto del usuario; la alerta automática
+     * (pedido nuevo) solo suena una vez que hubo alguna interacción en la pantalla.
+     */
+    private reproducirTimbre(): void {
         try {
             const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
             if (!Ctx) return;
@@ -125,11 +139,14 @@ export class Cocina implements OnInit, OnDestroy {
         if (conLoader) this.cargando.set(true);
         try {
             const res = await this.servicio.listar();
-            this.pedidos.set(res.success ? (res.data || []) : []);
+            const lista = res.success ? (res.data || []) : [];
+            this.pedidos.set(lista);
+            this.detectarNuevos(lista);
         } catch (error: any) {
             // El API responde 404 cuando no hay pedidos pendientes: lista vacía.
             if (error?.response?.status === 404) {
                 this.pedidos.set([]);
+                this.detectarNuevos([]);
             } else {
                 this.servicioAlerta.MostrarError(error, 'No se pudieron cargar los pedidos de cocina');
                 this.pedidos.set([]);
@@ -137,6 +154,21 @@ export class Cocina implements OnInit, OnDestroy {
         } finally {
             if (conLoader) this.cargando.set(false);
         }
+    }
+
+    // F5: suena la alerta cuando aparece un pedido NUEVO. No suena en la primera carga
+    // (para no sonar por los que ya estaban). Ojo: por política del navegador, el audio
+    // automático recién funciona una vez que hubo alguna interacción en la pantalla.
+    private detectarNuevos(lista: CocinaPedido[]): void {
+        const ids = new Set(
+            lista.map(p => p.CodigoCocinaPedido).filter((x): x is number => x != null)
+        );
+        if (!this.primeraCargaCocina) {
+            const hayNuevo = [...ids].some(id => !this.idsConocidos.has(id));
+            if (hayNuevo) this.reproducirTimbre();
+        }
+        this.idsConocidos = ids;
+        this.primeraCargaCocina = false;
     }
 
     // Milisegundos transcurridos desde que entró el pedido a cocina

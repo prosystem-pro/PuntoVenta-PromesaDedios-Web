@@ -129,6 +129,16 @@ export class Productos implements OnInit {
         if (actual >= total - 2) return [1, '...', total - 3, total - 2, total - 1, total];
         return [1, '...', actual - 1, actual, actual + 1, '...', total];
     });
+
+    // Marca en rojo los productos de tipo Ventanilla cuando su stock llegó al mínimo
+    // configurado; si no hay mínimo, marca al quedar en 0 (comportamiento previo).
+    stockBajo(p: any): boolean {
+        if ((p?.TipoProducto || '').toUpperCase() !== 'VENTANILLA') return false;
+        const min = Number(p?.StockMinimo) || 0;
+        const stock = Number(p?.Stock) || 0;
+        const umbral = min > 0 ? min : 0;
+        return stock <= umbral;
+    }
     productosPaginados = computed(() => {
         const inicio = (this.paginaActual() - 1) * this.itemsPorPagina;
         const fin = inicio + this.itemsPorPagina;

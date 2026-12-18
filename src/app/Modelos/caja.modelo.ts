@@ -35,6 +35,7 @@ export interface CajaAbierta {
     NumeroCaja: number | string | null;
     DescripcionCaja: string | null;
     FechaApertura: string;
+    MontoInicial?: number | string; // monto con el que se aperturó (para mostrar al cerrar)
 }
 
 export interface EstadoCaja {

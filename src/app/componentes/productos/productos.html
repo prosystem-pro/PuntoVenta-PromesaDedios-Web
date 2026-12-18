@@ -112,7 +112,7 @@
                         <td class="td-unidad text-latin">{{ producto.NombreUnidad || 'Unidad' }}</td>
                         <td class="text-latin text-center">
                             <ng-container *ngIf="modoEdicion() !== 'ajustar'">
-                                <span [ngClass]="{'text-danger': producto.TipoProducto !== 'COCINA' && (producto.Stock || 0) <= 0}">
+                                <span [ngClass]="{'text-danger': stockBajo(producto), 'fw-bold': stockBajo(producto)}">
                                     {{ (producto.Stock || 0) === 0 ? '0' : producto.Stock }}
                                 </span>
                             </ng-container>

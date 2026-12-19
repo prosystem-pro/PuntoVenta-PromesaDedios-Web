@@ -135,7 +135,9 @@ export class MesaListado implements OnInit, OnDestroy {
     // tick de 1 segundo para el cronometro de las tarjetas ocupadas.
     private iniciarIntervalos() {
         if (!this.intervalId) {
-            this.intervalId = setInterval(() => this.cargarMesas(false), 30000);
+            // 5s para que el aviso de cocina (verde ~20s) aparezca casi en el momento
+            // en la pantalla del mesero. Antes eran 30s (el aviso no se alcanzaba a ver).
+            this.intervalId = setInterval(() => this.cargarMesas(false), 5000);
         }
         if (!this.tickId) {
             this.tickId = setInterval(() => this.tick.update(v => v + 1), 1000);
@@ -240,6 +242,17 @@ export class MesaListado implements OnInit, OnDestroy {
 
     clienteMesa(mesa: Mesa): string | null {
         return mesa.Venta?.Cliente?.NombreCliente ?? null;
+    }
+
+    // F6: la mesa se pinta en verde durante ~20s desde el último aviso de cocina
+    // (bocina). Usa el tick de 1s para apagarse solo al vencer la ventana.
+    private readonly MS_AVISO = 20000;
+    mesaAvisada(mesa: Mesa): boolean {
+        this.tick(); // refresca cada segundo
+        const f = mesa.FechaAvisoCocina;
+        if (!f) return false;
+        const ms = Date.now() - new Date(f).getTime();
+        return ms >= 0 && ms < this.MS_AVISO;
     }
 
     // El API puede devolver un nombre suelto (ej. "Mesa.png") que no es accesible.

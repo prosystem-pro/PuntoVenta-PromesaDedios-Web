@@ -21,4 +21,12 @@ export class CocinaServicio {
         const res = await axiosInstance.post('/cocina/venta-cocinaentregar', { CodigoCocinaPedido: codigoCocinaPedido });
         return res.data;
     }
+
+    // Avisa al mesero (bocina): registra la fecha de aviso en el pedido de mesa, que
+    // "Venta en mesa" pinta en verde ~20s. Si es venta de ventanilla sin mesa, el API
+    // responde éxito sin actualizar nada.
+    async avisarMesero(codigoCocinaPedido: number): Promise<RespuestaAPI<any>> {
+        const res = await axiosInstance.post('/cocina/avisar-mesero', { CodigoCocinaPedido: codigoCocinaPedido });
+        return res.data;
+    }
 }

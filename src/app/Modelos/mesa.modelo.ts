@@ -23,6 +23,9 @@ export interface Mesa {
     NombreClasificacion?: string;
     // Solo viene cuando la mesa esta ocupada (Estatus 2)
     Venta?: MesaVentaInfo | null;
+    // Fecha/hora del último aviso de cocina (bocina). La tarjeta se pinta en verde
+    // ~20s desde este valor; null si no hay aviso.
+    FechaAvisoCocina?: string | null;
 
     // Campos usados en creacion/edicion masiva (modulo configuracion)
     CodigoClasificacionMesa?: number;

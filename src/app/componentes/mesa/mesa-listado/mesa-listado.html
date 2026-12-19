@@ -20,7 +20,8 @@
         <div class="col">
             <!-- Toda la tarjeta es clickeable (no hay boton en el prototipo) -->
             <div class="card mesa-card h-100 border-0 shadow-sm rounded-4 p-3"
-                [class.occupied-card]="estaOcupada(mesa)" (click)="irAVenta(mesa)">
+                [class.occupied-card]="estaOcupada(mesa)" [class.mesa-avisada]="mesaAvisada(mesa)"
+                (click)="irAVenta(mesa)">
 
                 <!-- Acciones en las esquinas (solo ocupada con venta propia) -->
                 @if (tieneVentaPropia(mesa)) {

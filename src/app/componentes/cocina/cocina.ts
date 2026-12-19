@@ -31,12 +31,16 @@ export class Cocina implements OnInit, OnDestroy {
     private primeraCargaCocina = true;
 
     /**
-     * Botón de bocina de una tarjeta: suena el timbre de mostrador. El aviso visual al
-     * mesero (mesa en verde en "Venta en mesa") es cross-pantalla y queda pendiente de
-     * un endpoint del API (ver nota a Roberto).
+     * Botón de bocina de una tarjeta: suena el timbre de mostrador en cocina y avisa al
+     * mesero (el API registra la fecha; "Venta en mesa" pinta la mesa en verde ~20s).
+     * Para ventas de ventanilla sin mesa, el API responde éxito sin actualizar nada.
      */
-    tocarTimbre(): void {
+    tocarTimbre(p?: CocinaPedido): void {
         this.reproducirTimbre();
+        const id = p?.CodigoCocinaPedido;
+        if (id != null) {
+            this.servicio.avisarMesero(id).catch(() => { /* no crítico: el sonido ya avisó en cocina */ });
+        }
     }
 
     /**

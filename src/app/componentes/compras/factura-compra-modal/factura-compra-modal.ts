@@ -1,5 +1,5 @@
 import { Component, Input, Output, EventEmitter, signal, OnChanges, SimpleChanges, inject, ElementRef, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { Entorno } from '../../../Entorno/Entorno';
 import { AlertaServicio } from '../../../Servicios/alerta.service';
 import { CompraServicio } from '../../../Servicios/compra.service';
@@ -13,6 +13,7 @@ import { FacturaCompra } from '../../../Modelos/compra.modelo';
     selector: 'app-factura-compra-modal',
     standalone: true,
     imports: [CommonModule],
+    providers: [DatePipe],
     templateUrl: './factura-compra-modal.html',
     styleUrl: './factura-compra-modal.css'
 })
@@ -20,6 +21,27 @@ export class FacturaCompraModal implements OnChanges {
     private servicioCompra = inject(CompraServicio);
     private servicioAlerta = inject(AlertaServicio);
     private impresion = inject(ImpresionService);
+    private datePipe = inject(DatePipe);
+
+    // Muestra una fecha que puede venir cruda (Date/ISO) o YA formateada como string
+    // 'dd/MM/yyyy HH:mm' (del API, p.ej. hora en zona Guatemala). Si no es parseable como
+    // Date, se asume ya formateada y se devuelve tal cual; asi el pipe 'date' nunca lanza.
+    mostrarFecha(valor: any, formato: string = 'dd/MM/yyyy HH:mm'): string {
+        if (!valor) return '';
+        const s = String(valor).trim();
+        const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:[ T](\d{2}):(\d{2}))?/);
+        if (m) {
+            const [, dd, MM, yyyy, hh, mi] = m;
+            return (formato.includes('HH') && hh !== undefined)
+                ? `${dd}/${MM}/${yyyy} ${hh}:${mi}`
+                : `${dd}/${MM}/${yyyy}`;
+        }
+        const fecha = new Date(s);
+        if (!isNaN(fecha.getTime())) {
+            return this.datePipe.transform(fecha, formato) ?? s;
+        }
+        return s;
+    }
 
     @Input() visible = false;
     @Input() codigoCompra: number | null = null;

@@ -44,7 +44,7 @@
             <!-- Datos de comprobante -->
             <h6 class="fw-bold text-center my-2">Datos de comprobante</h6>
             <div class="row g-1 small">
-                <div class="col-7">Fecha: {{ d.DatosComprobante.Fecha | date:'dd/MM/yyyy HH:mm' }} Horas</div>
+                <div class="col-7">Fecha: {{ mostrarFecha(d.DatosComprobante.Fecha) }} Horas</div>
                 <div class="col-5">Documento: {{ d.DatosComprobante.Documento || '-' }}</div>
                 <div class="col-12">Responsable: {{ d.DatosComprobante.Responsable || '-' }}</div>
                 <div class="col-7">Proveedor: {{ d.DatosComprobante.Proveedor || '-' }}</div>

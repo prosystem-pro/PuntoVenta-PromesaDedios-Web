@@ -7,6 +7,7 @@ import { ProductoServicio } from '../../../Servicios/producto.service';
 import { AlertaServicio } from '../../../Servicios/alerta.service';
 import { ServicioProveedor } from '../../../Servicios/proveedor.service';
 import { ServicioConfiguracion } from '../../../Servicios/configuracion.service';
+import { ServicioAutenticacion } from '../../../Servicios/auth.service';
 import { ModalProveedor } from '../../proveedores/modal-proveedor/modal-proveedor';
 
 @Component({
@@ -23,6 +24,14 @@ export class CompraModal implements OnInit {
     private servicioAlerta = inject(AlertaServicio);
     private servicioProveedor = inject(ServicioProveedor);
     private servicioConfig = inject(ServicioConfiguracion);
+    private servicioAuth = inject(ServicioAutenticacion);
+
+    // Solo el propietario (SuperAdmin) o un administrador (AccesoCompleto) puede marcar
+    // una compra como "no afecta caja" (pagada fuera de caja).
+    esOwnerAdmin = computed(() => {
+        const u = this.servicioAuth.usuarioActual();
+        return !!u && (u.SuperAdmin === 1 || (u as any).AccesoCompleto === true);
+    });
 
     // Los catalogos (proveedores, productos, categorias, unidades, caja) se cargan solo la
     // primera vez que el modal se abre, no al entrar a la pantalla de Compras. Asi evitamos
@@ -110,6 +119,7 @@ export class CompraModal implements OnInit {
             Items: this.fb.array([], Validators.required),
             MedioPago: ['Efectivo'],
             MetodoPago: ['Contado'],
+            AfectaCaja: [true], // true = resta en caja (default). Solo dueño/admin puede ponerlo en false (Contado).
             FechaVencimiento: [new Date().toISOString().split('T')[0]],
             Referencia: ['']
         });
@@ -359,6 +369,7 @@ export class CompraModal implements OnInit {
         this.form.reset({
             MedioPago: 'Efectivo',
             MetodoPago: 'Contado',
+            AfectaCaja: true,
             FechaVencimiento: new Date().toISOString().split('T')[0],
             Referencia: ''
         });
@@ -428,6 +439,10 @@ export class CompraModal implements OnInit {
             payload.MetodoPago = medioPagoMap[val.MedioPago] || 1;
             payload.CodigoCaja = Number(this.nuevoCodigoCaja);
             payload.Referencia = val.Referencia || 'S/N';
+
+            // "No afecta caja" solo aplica al contado (compra pagada fuera de caja por el
+            // propietario). En crédito siempre afecta caja (los abonos sí la mueven).
+            payload.AfectaCaja = payload.TipoCompra === 'CONTADO' ? (val.AfectaCaja !== false) : true;
 
             if (payload.TipoCompra === 'CREDITO') {
                 payload.FechaVencimiento = val.FechaVencimiento;

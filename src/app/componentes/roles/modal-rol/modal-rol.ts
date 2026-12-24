@@ -42,6 +42,7 @@ export class ModalRol implements OnChanges {
         { id: 'clientes', label: 'Clientes', recurso: 'Cliente' },
         { id: 'configuracion', label: 'Configuración', recurso: 'Administrativo' },
         { id: 'compras', label: 'Compras', recurso: 'Compra' },
+        { id: 'compra_no_afecta_caja', label: 'Compra sin afectar caja', recurso: 'CompraNoAfectaCaja' },
         { id: 'proveedores', label: 'Proveedores', recurso: 'Proveedor' },
         { id: 'materia_prima', label: 'Materia prima', recurso: 'MateriaPrima' },
         { id: 'reportes', label: 'Reportes', recurso: 'Reporte' }

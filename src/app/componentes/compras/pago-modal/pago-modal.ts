@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, inject, signal, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, Input, Output, EventEmitter, inject, signal, computed, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CompraServicio } from '../../../Servicios/compra.service';
@@ -8,6 +8,7 @@ import { AlertaServicio } from '../../../Servicios/alerta.service';
 import { ServicioConfiguracion } from '../../../Servicios/configuracion.service';
 import { ComprobanteAbonoModal } from '../comprobante-abono-modal/comprobante-abono-modal';
 import { MotivoModal } from '../../compartidos/motivo-modal/motivo-modal';
+import { ServicioAutenticacion } from '../../../Servicios/auth.service';
 
 @Component({
     selector: 'app-pago-modal',
@@ -20,6 +21,12 @@ export class PagoModal implements OnChanges {
     private servicioCompra = inject(CompraServicio);
     private servicioAlerta = inject(AlertaServicio);
     private servicioConfig = inject(ServicioConfiguracion);
+    private servicioAuth = inject(ServicioAutenticacion);
+
+    // El switch "¿afecta caja?" del abono solo lo ve el propietario (SuperAdmin) o un rol
+    // con el permiso 'MarcarNoAfectaCaja' (recurso 'CompraNoAfectaCaja'). tieneAcceso ya
+    // incluye a SuperAdmin.
+    esOwnerAdmin = computed(() => this.servicioAuth.tieneAcceso('CompraNoAfectaCaja'));
 
     @Input() visible = false;
     @Input() compraId: number | null = null;
@@ -36,6 +43,8 @@ export class PagoModal implements OnChanges {
     nuevoBanco = '';
     // Apertura de caja activa del usuario. null = no hay caja abierta (bloquea el abono).
     nuevoCodigoCaja: number | null = null;
+    // true = el abono resta en caja (default). false = pagado fuera de caja por el dueño.
+    nuevoAfectaCaja = true;
 
     abonosTemporales = signal<any[]>([]);
 
@@ -66,6 +75,7 @@ export class PagoModal implements OnChanges {
         this.nuevoValor = 0;
         this.nuevoNumeroReferencia = '';
         this.nuevoBanco = '';
+        this.nuevoAfectaCaja = true;
     }
 
     async cargarDetalle() {
@@ -144,6 +154,7 @@ export class PagoModal implements OnChanges {
             CodigoCaja: this.nuevoCodigoCaja,
             NumeroReferencia: this.nuevoNumeroReferencia,
             Banco: this.nuevoBanco,
+            AfectaCaja: this.esOwnerAdmin() ? this.nuevoAfectaCaja : true,
             FechaPago: new Date().toLocaleDateString(), // Solo para previsualización
             EsNuevo: true
         };
@@ -189,7 +200,8 @@ export class PagoModal implements OnChanges {
                     MetodoPago: abono.MetodoPago,
                     CodigoCaja: abono.CodigoCaja,
                     NumeroReferencia: abono.NumeroReferencia,
-                    Banco: abono.Banco
+                    Banco: abono.Banco,
+                    AfectaCaja: abono.AfectaCaja
                 };
                 try {
                     const res = await this.servicioCompra.registrarAbono(payload);

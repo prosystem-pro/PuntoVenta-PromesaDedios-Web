@@ -26,12 +26,10 @@ export class CompraModal implements OnInit {
     private servicioConfig = inject(ServicioConfiguracion);
     private servicioAuth = inject(ServicioAutenticacion);
 
-    // Solo el propietario (SuperAdmin) o un administrador (AccesoCompleto) puede marcar
-    // una compra como "no afecta caja" (pagada fuera de caja).
-    esOwnerAdmin = computed(() => {
-        const u = this.servicioAuth.usuarioActual();
-        return !!u && (u.SuperAdmin === 1 || (u as any).AccesoCompleto === true);
-    });
+    // Puede marcar una compra como "no afecta caja" (pagada fuera de caja) quien tenga
+    // el recurso 'CompraNoAfectaCaja'. tieneAcceso ya incluye a SuperAdmin (propietario)
+    // y AccesoCompleto; además, cualquier rol con ese recurso asignado desde Roles y permisos.
+    esOwnerAdmin = computed(() => this.servicioAuth.tieneAcceso('CompraNoAfectaCaja'));
 
     // Los catalogos (proveedores, productos, categorias, unidades, caja) se cargan solo la
     // primera vez que el modal se abre, no al entrar a la pantalla de Compras. Asi evitamos
